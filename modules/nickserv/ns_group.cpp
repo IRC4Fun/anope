@@ -269,11 +269,14 @@ public:
 			auto *nc = new NickCore(na->nick);
 			na->nc = nc;
 			nc->aliases->push_back(na);
+			nc->na = na;
 
 			nc->pass = oldcore->pass;
 			if (!oldcore->email.empty())
 				nc->email = oldcore->email;
 			nc->language = oldcore->language;
+			if (oldcore->HasExt("UNCONFIRMED"))
+				nc->Extend<bool>("UNCONFIRMED");
 
 			Log(LOG_COMMAND, source, this) << "to make " << na->nick << " leave account of " << oldcore->display << " (email: " << (!oldcore->email.empty() ? oldcore->email : "none") << ")";
 			source.Reply(_("Nick %s has been ungrouped from %s."), na->nick.c_str(), oldcore->display.c_str());

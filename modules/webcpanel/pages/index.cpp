@@ -103,12 +103,30 @@ public:
 
 bool WebCPanel::Index::OnRequest(HTTP::Provider *server, const Anope::string &page_name, HTTP::Client *client, HTTP::Message &message, HTTP::Reply &reply)
 {
-	TemplateFileServer::Replacements replacements;
-	const Anope::string &user = message.post_data["username"], &pass = message.post_data["password"];
+	if (!WebPanel::IsAllowedOrigin(message))
+	{
+		client->SendError(HTTP::BAD_REQUEST, "Invalid request origin.");
+		return true;
+	}
 
+	TemplateFileServer::Replacements replacements;
 	replacements["TITLE"] = page_title;
 
-	if (!user.empty() && !pass.empty())
+	const Anope::string user = WebPanel::GetRequestData(message.post_data, "username");
+	const Anope::string pass = WebPanel::GetRequestData(message.post_data, "password");
+
+	// Redirect if already logged in
+	ServiceReference<Panel> panel("Panel", "webcpanel");
+	auto *na = panel->GetNickFromSession(client, message);
+	if (na)
+	{
+		reply.error = HTTP::FOUND;
+		reply.headers["Location"] = Anope::string("http") + (server->IsSSL() ? "s" : "") + "://" + message.headers["Host"] + "/nickserv/info";
+
+		client->SendReply(&reply);
+		return false;
+	}
+	else if (!user.empty() && !pass.empty())
 	{
 		// Rate limit check.
 		Anope::string ip = client->clientaddr.addr();

@@ -1,0 +1,15 @@
+Olá,
+
+Solicitaste o registo do nickname {nick} na {network}.
+
+Por favor, usa o seguinte comando no IRC para confirmar o teu registo:
+
+> /msg NickServ CONFIRM REGISTER {code}
+
+Se não for confirmado, o teu registo expirará automaticamente em {expiry}.
+
+Se não souberes por que motivo este e-mail te foi enviado, ignora-o simplesmente.
+
+Cumprimentos,
+
+{network}

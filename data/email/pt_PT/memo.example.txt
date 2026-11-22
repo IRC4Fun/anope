@@ -1,0 +1,11 @@
+Olá,
+
+A tua conta {receiver} na {network} recebeu um novo memo de {sender}.
+
+> {text}
+
+Este é o memo número {number}.
+
+Cumprimentos,
+
+{network}

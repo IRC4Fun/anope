@@ -24,6 +24,7 @@
 
 #include <cerrno>
 #include <climits>
+#include <limits>
 #include <numeric>
 #include <random>
 #include <filesystem>
@@ -32,6 +33,9 @@
 #ifndef _WIN32
 #include <sys/socket.h>
 #include <netdb.h>
+# ifdef __APPLE__
+#  include <sys/random.h>
+# endif
 #endif
 
 NumberList::NumberList(const Anope::string &list, bool descending) : desc(descending)
@@ -52,7 +56,11 @@ NumberList::NumberList(const Anope::string &list, bool descending) : desc(descen
 			if (auto num = Anope::TryConvert<unsigned>(token, &error))
 			{
 				if (error.empty())
+				{
 					numbers.insert(num.value());
+					if (numbers.size() >= MAX_NUMBERS)
+						return;
+				}
 			}
 			else
 			{
@@ -78,8 +86,15 @@ NumberList::NumberList(const Anope::string &list, bool descending) : desc(descen
 				auto num1 = n1.value();
 				auto num2 = n2.value();
 				if (error.empty() && error2.empty())
+				{
+					num2 = std::min<unsigned>(std::numeric_limits<unsigned>::max() - 1, num2);
 					for (unsigned i = num1; i <= num2; ++i)
+					{
 						numbers.insert(i);
+						if (numbers.size() >= MAX_NUMBERS)
+							return;
+					}
+				}
 			}
 			else
 			{
@@ -977,9 +992,9 @@ Anope::string Anope::VersionBuildString()
 	return s;
 }
 
-unsigned Anope::VersionMajor() { return VERSION_MAJOR; }
-unsigned Anope::VersionMinor() { return VERSION_MINOR; }
-unsigned Anope::VersionPatch() { return VERSION_PATCH; }
+Anope::VersionComponent Anope::VersionMajor() { return VERSION_MAJOR; }
+Anope::VersionComponent Anope::VersionMinor() { return VERSION_MINOR; }
+Anope::VersionComponent Anope::VersionPatch() { return VERSION_PATCH; }
 
 Anope::string Anope::RemoveFormatting(const Anope::string &buf)
 {
@@ -1027,6 +1042,18 @@ Anope::string Anope::RemoveFormatting(const Anope::string &buf)
 		}
 	}
 	return newbuf;
+}
+
+Anope::string Anope::ReplaceUnsafe(const Anope::string &text)
+{
+	Anope::string newtext;
+	for (auto chr : text)
+	{
+		if (chr == '\0' || chr == '\n' || chr == '\r')
+			chr = ' ';
+		newtext.push_back(chr);
+	}
+	return newtext;
 }
 
 Anope::string Anope::Resolve(const Anope::string &host, int type)
@@ -1080,10 +1107,20 @@ Anope::string Anope::Random(size_t len)
 
 int Anope::RandomNumber()
 {
+#if HAVE_GETENTROPY
+	int result;
+	if (getentropy(&result, sizeof(result)) == 0)
+		return result;
+#endif
+
+#if HAVE_ARC4RANDOM_UNIFORM
+	return (int)arc4random_uniform((uint32_t)RAND_MAX + 1U);
+#else
 	static std::random_device device;
 	static std::mt19937 engine(device());
 	static std::uniform_int_distribution<int> dist(INT_MIN, INT_MAX);
 	return dist(engine);
+#endif
 }
 
 // Implementation of https://en.wikipedia.org/wiki/Levenshtein_distance
@@ -1258,7 +1295,8 @@ Anope::string Anope::Template(const Anope::string &str, const Anope::map<Anope::
 					break;
 				}
 
-				auto var = vars.find(str.substr(idx + 1, endidx - idx - 1));
+				auto varname = str.substr(idx + 1, endidx - idx - 1).trim();
+				auto var = vars.find(varname);
 				if (var != vars.end())
 				{
 					// We have a variable, replace it in the string.
