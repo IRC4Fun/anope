@@ -13,6 +13,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
 #include "module.h"
+#include "groupserv_mask.h"
 
 #define FLAGS_MIGRATED_1        _("\002%s\002 has been migrated to the %s access system.")
 #define FLAGS_MIGRATED_N       N_("\002%u\002 entry has been migrated to the %s access system.", "\002%u\002 entries have been migrated to the %s access system.")
@@ -145,7 +146,7 @@ class CommandCSFlags final
 				}
 				mask = na->nick;
 			}
-			else
+			else if (!ChanServIsGroupServMask(mask))
 			{
 				if (csconf.Get<bool>("disallow_hostmask_access"))
 				{

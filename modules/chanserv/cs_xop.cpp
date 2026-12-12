@@ -13,6 +13,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
 #include "module.h"
+#include "groupserv_mask.h"
 
 namespace
 {
@@ -191,7 +192,7 @@ private:
 				}
 				mask = na->nick;
 			}
-			else
+			else if (!ChanServIsGroupServMask(mask))
 			{
 				if (csconf.Get<bool>("disallow_hostmask_access"))
 				{
